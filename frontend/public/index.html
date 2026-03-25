@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Task Manager</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --danger: #dc2626;
+      --line: #e2e8f0;
+      --pending: #ca8a04;
+      --progress: #0284c7;
+      --completed: #16a34a;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at top right, #d1fae5 0%, var(--bg) 45%, #ffffff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .hidden { display: none !important; }
+
+    .shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .auth-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      display: grid;
+      gap: 12px;
+    }
+
+    input, textarea, select, button {
+      font: inherit;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    textarea { min-height: 90px; resize: vertical; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+
+    .error { color: var(--danger); font-size: 0.9rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      background: #fff;
+    }
+
+    .stat .count { font-size: 1.3rem; font-weight: 700; }
+    .stat .label { font-size: 0.85rem; color: var(--muted); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff;
+      display: grid;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      width: fit-content;
+      text-transform: capitalize;
+    }
+
+    .pending { background: var(--pending); }
+    .in_progress { background: var(--progress); }
+    .completed { background: var(--completed); }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mb-12 { margin-bottom: 12px; }
+    .mb-10 { margin-bottom: 10px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-8 { margin-top: 8px; }
+    .task-form-controls { grid-template-columns: 1fr 1fr 1fr; }
+
+    @media (max-width: 760px) {
+      body { padding: 14px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+      .controls { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card">
+      <h2 id="authTitle">Login</h2>
+      <p class="muted">Access your advanced task dashboard</p>
+      <input id="emailInput" type="email" placeholder="Email" />
+      <input id="passwordInput" type="password" placeholder="Password" />
+      <button id="authSubmitBtn" class="btn btn-primary" type="button">Login</button>
+      <div id="authError" class="error"></div>
+      <p class="muted">
+        <span id="authToggleText">Don't have an account?</span>
+        <button id="authToggleBtn" class="btn btn-secondary" type="button">Sign Up</button>
+      </p>
+    </div>
+  </section>
+
+  <section id="appView" class="shell hidden">
+    <div class="panel row">
+      <div>
+        <h1 class="title">Advanced Task Manager</h1>
+        <p class="muted" id="userEmail"></p>
+      </div>
+      <button id="logoutBtn" class="btn btn-danger" type="button">Logout</button>
+    </div>
+
+    <div class="panel">
+      <div class="stats-grid">
+        <div class="stat"><div id="statTotal" class="count">0</div><div class="label">Total</div></div>
+        <div class="stat"><div id="statPending" class="count">0</div><div class="label">Pending</div></div>
+        <div class="stat"><div id="statProgress" class="count">0</div><div class="label">In Progress</div></div>
+        <div class="stat"><div id="statCompleted" class="count">0</div><div class="label">Completed</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="mb-12">Create / Edit Task</h3>
+      <div class="controls task-form-controls mb-10">
+        <input id="taskTitle" type="text" placeholder="Task title" />
+        <select id="taskStatus" title="Task status">
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <button id="saveBtn" class="btn btn-primary" type="button">Add Task</button>
+      </div>
+      <textarea id="taskDescription" placeholder="Task description"></textarea>
+      <div class="row mt-10">
+        <span id="formHint" class="muted">Create structured work items with status tracking.</span>
+        <button id="cancelEditBtn" class="btn btn-secondary hidden" type="button">Cancel Edit</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="mb-12">Search, Filter, and Sort</h3>
+      <div class="controls">
+        <input id="searchInput" type="text" placeholder="Search by title or description" />
+        <select id="filterStatus" title="Filter by status">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="sortBy" title="Sort by field">
+          <option value="created_at">Created Date</option>
+          <option value="updated_at">Updated Date</option>
+          <option value="title">Title</option>
+          <option value="status">Status</option>
+        </select>
+        <select id="sortOrder" title="Sort direction">
+          <option value="desc">Descending</option>
+          <option value="asc">Ascending</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pagination mb-12">
+        <span class="muted" id="pageInfo">Page 1 of 1</span>
+        <div class="actions">
+          <button id="prevBtn" class="btn btn-secondary" type="button">Previous</button>
+          <button id="nextBtn" class="btn btn-secondary" type="button">Next</button>
+        </div>
+      </div>
+      <div id="itemsGrid" class="items-grid"></div>
+      <p id="emptyState" class="muted hidden mt-8">No tasks found for current filters.</p>
+    </div>
+  </section>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+
+    const state = {
+      token: null,
+      isLoginMode: true,
+      editingId: null,
+      page: 1,
+      limit: 8,
+      search: '',
+      status: 'all',
+      sortBy: 'created_at',
+      order: 'desc',
+      pagination: {
+        page: 1,
+        totalPages: 1,
+        total: 0,
+        hasNext: false,
+        hasPrev: false
+      }
+    };
+
+    const els = {
+      authView: document.getElementById('authView'),
+      appView: document.getElementById('appView'),
+      authTitle: document.getElementById('authTitle'),
+      authSubmitBtn: document.getElementById('authSubmitBtn'),
+      authToggleBtn: document.getElementById('authToggleBtn'),
+      authToggleText: document.getElementById('authToggleText'),
+      authError: document.getElementById('authError'),
+      emailInput: document.getElementById('emailInput'),
+      passwordInput: document.getElementById('passwordInput'),
+      userEmail: document.getElementById('userEmail'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      taskTitle: document.getElementById('taskTitle'),
+      taskDescription: document.getElementById('taskDescription'),
+      taskStatus: document.getElementById('taskStatus'),
+      saveBtn: document.getElementById('saveBtn'),
+      cancelEditBtn: document.getElementById('cancelEditBtn'),
+      formHint: document.getElementById('formHint'),
+      searchInput: document.getElementById('searchInput'),
+      filterStatus: document.getElementById('filterStatus'),
+      sortBy: document.getElementById('sortBy'),
+      sortOrder: document.getElementById('sortOrder'),
+      itemsGrid: document.getElementById('itemsGrid'),
+      emptyState: document.getElementById('emptyState'),
+      pageInfo: document.getElementById('pageInfo'),
+      prevBtn: document.getElementById('prevBtn'),
+      nextBtn: document.getElementById('nextBtn'),
+      statTotal: document.getElementById('statTotal'),
+      statPending: document.getElementById('statPending'),
+      statProgress: document.getElementById('statProgress'),
+      statCompleted: document.getElementById('statCompleted')
+    };
+
+    const readStoredSession = () => {
+      state.token = localStorage.getItem('token');
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (user.email) {
+        els.userEmail.textContent = user.email;
+      }
+    };
+
+    const setAuthMode = (isLogin) => {
+      state.isLoginMode = isLogin;
+      els.authTitle.textContent = isLogin ? 'Login' : 'Sign Up';
+      els.authSubmitBtn.textContent = isLogin ? 'Login' : 'Sign Up';
+      els.authToggleText.textContent = isLogin ? "Don't have an account?" : 'Already have an account?';
+      els.authToggleBtn.textContent = isLogin ? 'Sign Up' : 'Login';
+      els.authError.textContent = '';
+    };
+
+    const showApp = () => {
+      els.authView.classList.add('hidden');
+      els.appView.classList.remove('hidden');
+    };
+
+    const showAuth = () => {
+      els.appView.classList.add('hidden');
+      els.authView.classList.remove('hidden');
+      setAuthMode(true);
+    };
+
+    const authHeaders = () => ({
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${state.token}`
+    });
+
+    const request = async (path, options = {}) => {
+      const response = await fetch(API_URL + path, options);
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (err) {
+        data = {};
+      }
+
+      if (!response.ok) {
+        const message = data.message || 'Request failed';
+        throw new Error(message);
+      }
+
+      return data;
+    };
+
+    const refreshStats = async () => {
+      const stats = await request('/items/stats', { headers: { Authorization: `Bearer ${state.token}` } });
+      els.statTotal.textContent = stats.total || 0;
+      els.statPending.textContent = stats.byStatus?.pending || 0;
+      els.statProgress.textContent = stats.byStatus?.in_progress || 0;
+      els.statCompleted.textContent = stats.byStatus?.completed || 0;
+    };
+
+    const createItemCard = (item) => {
+      const card = document.createElement('article');
+      card.className = 'item';
+
+      const title = document.createElement('h4');
+      title.textContent = item.title;
+
+      const badge = document.createElement('span');
+      badge.className = `badge ${item.status}`;
+      badge.textContent = item.status.replace('_', ' ');
+
+      const desc = document.createElement('p');
+      desc.className = 'muted';
+      desc.textContent = item.description || 'No description';
+
+      const updated = document.createElement('p');
+      updated.className = 'muted';
+      updated.textContent = `Updated: ${new Date(item.updated_at || item.created_at).toLocaleString()}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-secondary';
+      editBtn.type = 'button';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => {
+        state.editingId = item.id;
+        els.taskTitle.value = item.title;
+        els.taskDescription.value = item.description || '';
+        els.taskStatus.value = item.status;
+        els.saveBtn.textContent = 'Update Task';
+        els.cancelEditBtn.classList.remove('hidden');
+        els.formHint.textContent = 'You are editing an existing task.';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'btn btn-danger';
+      deleteBtn.type = 'button';
+      deleteBtn.textContent = 'Delete';
+      deleteBtn.addEventListener('click', async () => {
+        if (!confirm('Delete this task?')) return;
+        try {
+          await request(`/items/${item.id}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${state.token}` }
+          });
+          await Promise.all([loadItems(), refreshStats()]);
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      actions.append(editBtn, deleteBtn);
+      card.append(title, badge, desc, updated, actions);
+      return card;
+    };
+
+    const renderPagination = () => {
+      const p = state.pagination;
+      els.pageInfo.textContent = `Page ${p.page} of ${p.totalPages} (${p.total} total)`;
+      els.prevBtn.disabled = !p.hasPrev;
+      els.nextBtn.disabled = !p.hasNext;
+    };
+
+    const loadItems = async () => {
+      const params = new URLSearchParams({
+        page: String(state.page),
+        limit: String(state.limit),
+        sortBy: state.sortBy,
+        order: state.order
+      });
+
+      if (state.status !== 'all') params.set('status', state.status);
+      if (state.search.trim()) params.set('search', state.search.trim());
+
+      const data = await request(`/items?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${state.token}` }
+      });
+
+      const items = Array.isArray(data) ? data : (data.items || []);
+      state.pagination = data.pagination || {
+        page: 1,
+        totalPages: 1,
+        total: items.length,
+        hasNext: false,
+        hasPrev: false
+      };
+
+      els.itemsGrid.innerHTML = '';
+      if (items.length === 0) {
+        els.emptyState.classList.remove('hidden');
+      } else {
+        els.emptyState.classList.add('hidden');
+        items.forEach((item) => els.itemsGrid.appendChild(createItemCard(item)));
+      }
+
+      renderPagination();
+    };
+
+    const resetForm = () => {
+      state.editingId = null;
+      els.taskTitle.value = '';
+      els.taskDescription.value = '';
+      els.taskStatus.value = 'pending';
+      els.saveBtn.textContent = 'Add Task';
+      els.cancelEditBtn.classList.add('hidden');
+      els.formHint.textContent = 'Create structured work items with status tracking.';
+    };
+
+    const handleAuthSubmit = async () => {
+      const email = els.emailInput.value.trim();
+      const password = els.passwordInput.value;
+
+      if (!email || !password) {
+        els.authError.textContent = 'Email and password are required.';
+        return;
+      }
+
+      try {
+        const endpoint = state.isLoginMode ? '/auth/login' : '/auth/signup';
+        const data = await request(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        state.token = data.token;
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        els.userEmail.textContent = data.user.email;
+        showApp();
+        await Promise.all([loadItems(), refreshStats()]);
+      } catch (err) {
+        els.authError.textContent = err.message;
+      }
+    };
+
+    const handleSave = async () => {
+      const title = els.taskTitle.value.trim();
+      const description = els.taskDescription.value.trim();
+      const status = els.taskStatus.value;
+
+      if (!title) {
+        alert('Task title is required.');
+        return;
+      }
+
+      const payload = { title, description, status };
+
+      try {
+        if (state.editingId) {
+          await request(`/items/${state.editingId}`, {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+          });
+        } else {
+          await request('/items', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+          });
+        }
+
+        resetForm();
+        state.page = 1;
+        await Promise.all([loadItems(), refreshStats()]);
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    const logout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      state.token = null;
+      state.page = 1;
+      resetForm();
+      els.emailInput.value = '';
+      els.passwordInput.value = '';
+      showAuth();
+    };
+
+    const bindEvents = () => {
+      els.authSubmitBtn.addEventListener('click', handleAuthSubmit);
+      els.authToggleBtn.addEventListener('click', () => setAuthMode(!state.isLoginMode));
+      els.logoutBtn.addEventListener('click', logout);
+      els.saveBtn.addEventListener('click', handleSave);
+      els.cancelEditBtn.addEventListener('click', resetForm);
+
+      let searchTimer;
+      els.searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          state.search = els.searchInput.value;
+          state.page = 1;
+          await loadItems();
+        }, 300);
+      });
+
+      els.filterStatus.addEventListener('change', async () => {
+        state.status = els.filterStatus.value;
+        state.page = 1;
+        await loadItems();
+      });
+
+      els.sortBy.addEventListener('change', async () => {
+        state.sortBy = els.sortBy.value;
+        state.page = 1;
+        await loadItems();
+      });
+
+      els.sortOrder.addEventListener('change', async () => {
+        state.order = els.sortOrder.value;
+        state.page = 1;
+        await loadItems();
+      });
+
+      els.prevBtn.addEventListener('click', async () => {
+        if (!state.pagination.hasPrev) return;
+        state.page -= 1;
+        await loadItems();
+      });
+
+      els.nextBtn.addEventListener('click', async () => {
+        if (!state.pagination.hasNext) return;
+        state.page += 1;
+        await loadItems();
+      });
+    };
+
+    const init = async () => {
+      bindEvents();
+      setAuthMode(true);
+      readStoredSession();
+
+      if (state.token) {
+        showApp();
+        try {
+          await Promise.all([loadItems(), refreshStats()]);
+        } catch (err) {
+          logout();
+        }
+      } else {
+        showAuth();
+      }
+    };
+
+    init();
+  </script>
+</body>
+</html>
